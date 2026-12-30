@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Say Stop by Chef Bocco</title>
+<meta name="claude:search" content="A free one-tap cooking game. Food cooks on a pan while the clock runs, and you tap Stop when you think the middle is at the right temperature. Five rounds, 500 points, a rank from the chef. Dark kitchen look with a pan over a blue flame. Also: steak game, guess the doneness, reaction game, chicken temperature game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Barlow:wght@500;600;700&display=swap">
+<style>
+:root{--bg:#2b1d15;--deep:#1b120d;--ink:#fff4e6;--soft:#d9c3ae;--line:#5a4233;--hot:#ff9628;--ok:#8be08a;--bad:#ff8a70}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;color-scheme:dark;background:var(--bg);color:var(--ink);font:500 17px/1.4 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,.big{font-family:"Archivo Black",Impact,sans-serif;font-weight:400;line-height:1.08;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}:focus-visible{outline:3px solid #fff;outline-offset:2px}
+main{min-height:100%;max-width:620px;margin:auto;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px;background:var(--deep);padding:8px 16px}header img{height:46px;width:auto}h1{font-size:24px;flex:1}
+.score{text-align:right;color:var(--soft);font-weight:600}.score b{display:block;color:var(--ink);font-size:22px}
+#ask{padding:14px 16px 10px;text-align:center;font-size:clamp(24px,6.6vw,34px)}#ask span{display:block;color:var(--hot)}
+.stage{position:relative;aspect-ratio:1080/670;background:#1b120d center/100% 100%;overflow:hidden}
+.food{position:absolute;transform-origin:50% 100%}.food>div{position:absolute;inset:0}.food img{position:absolute;inset:0;width:100%;height:100%}
+.dark{position:absolute;inset:78% 0 0;background:var(--deep);opacity:0}.off .dark{opacity:1}
+#say{min-height:112px;display:grid;place-content:center;text-align:center;padding:10px 16px;font-size:20px;font-weight:600}
+#say .big{font-size:38px}#say .good{color:var(--ok)}#say .bad{color:var(--bad)}
+#go{border:0;border-radius:18px;background:var(--hot);color:#231405;margin:0 16px 12px;min-height:104px;font-size:38px}
+#go.stop{background:#e2402b;color:#fff}
+#copy{border:0;border-radius:14px;background:var(--line);min-height:52px;margin:0 16px 12px;font-weight:700}
+footer{margin-top:auto;padding:10px 16px 18px;color:var(--soft);font-size:14px;text-align:center}footer a{color:var(--hot);font-weight:700;display:inline-block;padding:8px}
+[hidden]{display:none!important}
+</style></head><body><main>
+<header><img id="chef" alt=""><h1>Say Stop</h1><div class="score"><b id="pts">0</b><span id="best"></span></div></header>
+<div id="ask" class="big"></div>
+<div class="stage" id="stage"><div class="dark"></div><div class="food" id="food"><div id="hop"></div></div></div>
+<div id="say" aria-live="polite"></div>
+<button id="go" class="big"></button><button id="copy" hidden>Copy my score for a friend</button>
+<footer>A game from our heat simulation. In a real kitchen always use a thermometer. Safe temperatures: USDA. Pictures made with AI.<br><a href="https://www.instagram.com/chef_bocco/">Instagram @chef_bocco</a></footer>
+</main><script>{
+const IM=new Proxy({},{get:(_,k)=>''+k}),TR={"1.27,5":[5.0,5.0,5.2,5.6,6.2,10.1,17.2,24.6,31.0,36.0,40.8,45.8,49.8,52.9,57.5,62.7,66.9,69.9,73.7,77.8],"1.9,5":[5.0,5.0,5.0,5.0,5.2,5.4,6.5,8.4,11.2,14.2,17.3,20.3,23.1,25.8,28.5,31.2,34.1,37.2,40.1,42.9,45.6,48.2,50.7,53.1,55.7,58.3,60.7,63.0,65.4,67.6,69.8,71.8,74.0,76.1],"2.54,5":[5.0,5.0,5.0,5.0,5.0,5.0,5.1,5.4,5.9,6.8,8.0,9.3,10.8,12.3,13.8,15.4,17.0,18.8,20.6,22.5,24.4,26.3,28.1,30.0,31.8,33.6,35.5,37.3,39.2,41.0,42.8,44.5,46.3,48.0,49.7,51.4,53.1,54.8,56.4,58.0,59.6,61.1,62.7,64.2,65.8,67.2,68.7,70.1,71.5,72.9,74.3,75.7],"3.18,5":[5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.1,5.3,5.5,5.9,6.4,7.0,7.7,8.5,9.3,10.2,11.1,12.2,13.2,14.4,15.5,16.7,17.9,19.1,20.4,21.6,22.9,24.2,25.5,26.8,28.1,29.5,30.8,32.1,33.4,34.7,36.0,37.3,38.6,39.9,41.1,42.4,43.7,44.9,46.2,47.4,48.6,49.8,51.0,52.2,53.4,54.6,55.8,56.9,58.1,59.2,60.3,61.4,62.5,63.6,64.7,65.7,66.8,67.8,68.9,69.9,70.9,71.9,72.9,73.9,74.9],"3.81,5":[5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.1,5.2,5.3,5.5,5.7,6.0,6.3,6.7,7.2,7.6,8.2,8.8,9.4,10.0,10.7,11.5,12.2,13.0,13.8,14.6,15.5,16.3,17.2,18.1,19.0,20.0,20.9,21.9,22.8,23.8,24.7,25.7,26.7,27.7,28.6,29.6,30.6,31.6,32.6,33.5,34.5,35.5,36.5,37.4,38.4,39.4,40.3,41.3,42.2,43.2,44.1,45.1,46.0,46.9,47.9,48.8,49.7,50.6,51.5,52.4,53.3,54.2,55.0,55.9,56.8,57.6,58.5,59.3,60.2,61.0,61.8,62.7,63.5,64.3,65.1,65.9,66.7,67.5,68.3,69.0,69.8,70.6,71.3,72.1,72.8,73.6,74.3,75.1],"1.27,-18":[-18.0,-17.7,-16.8,-15.7,-14.6,-11.2,-8.9,-7.4,-6.3,-5.5,-4.9,-4.4,-3.9,-3.5,-3.1,-2.7,-2.1,7.3,15.4,22.5,28.2,32.6,38.0,43.8,48.7,52.4,56.8,61.7,65.6,68.4,72.3,76.7],"1.9,-18":[-18.0,-18.0,-17.7,-17.2,-16.7,-15.3,-13.6,-12.1,-10.8,-9.7,-8.9,-8.2,-7.6,-7.0,-6.6,-6.2,-5.8,-5.5,-5.1,-4.8,-4.5,-4.3,-4.0,-3.8,-3.5,-3.3,-3.0,-2.8,-2.5,-2.1,1.5,8.6,13.6,18.0,22.1,25.7,29.2,32.6,35.7,38.6,41.6,44.6,47.4,50.0,52.7,55.3,57.7,60.1,62.5,64.9,67.2,69.3,71.5,73.7,75.7],"2.54,-18":[-18.0,-18.0,-17.9,-17.8,-17.5,-17.1,-16.2,-15.2,-14.2,-13.3,-12.4,-11.6,-11.0,-10.4,-9.8,-9.3,-8.9,-8.4,-8.1,-7.7,-7.4,-7.0,-6.7,-6.5,-6.2,-6.0,-5.7,-5.5,-5.3,-5.1,-4.9,-4.7,-4.5,-4.4,-4.2,-4.0,-3.9,-3.7,-3.5,-3.4,-3.2,-3.0,-2.9,-2.7,-2.5,-2.2,-2.0,1.0,6.4,10.2,13.5,16.5,19.2,21.9,24.3,26.7,29.0,31.2,33.4,35.5,37.6,39.6,41.5,43.4,45.3,47.1,48.9,50.7,52.5,54.2,55.9,57.5,59.1,60.7,62.3,63.9,65.4,66.9,68.4,69.8,71.2,72.6,74.0,75.4],"3.18,-18":[-18.0,-18.0,-18.0,-17.9,-17.8,-17.7,-17.4,-16.9,-16.3,-15.6,-15.0,-14.3,-13.7,-13.1,-12.6,-12.1,-11.6,-11.2,-10.8,-10.4,-10.0,-9.7,-9.3,-9.0,-8.7,-8.4,-8.1,-7.9,-7.7,-7.4,-7.2,-7.0,-6.8,-6.6,-6.4,-6.2,-6.0,-5.9,-5.7,-5.6,-5.4,-5.3,-5.1,-5.0,-4.8,-4.7,-4.6,-4.5,-4.3,-4.2,-4.1,-4.0,-3.9,-3.7,-3.6,-3.5,-3.4,-3.3,-3.2,-3.0,-2.9,-2.8,-2.6,-2.5,-2.3,-2.2,-2.0,-1.6,3.6,6.9,9.6,12.1,14.3,16.4,18.4,20.3,22.1,23.9,25.6,27.3,29.0,30.6,32.1,33.7,35.2,36.6,38.1,39.5,40.9,42.3,43.7,45.0,46.3,47.6,48.9,50.2,51.5,52.7,53.9,55.1,56.3,57.5,58.7,59.8,60.9,62.1,63.2,64.3,65.3,66.4,67.5,68.5,69.6,70.6,71.6,72.6,73.6,74.6],"3.81,-18":[-18.0,-18.0,-18.0,-18.0,-18.0,-17.9,-17.8,-17.6,-17.3,-16.9,-16.5,-16.0,-15.6,-15.1,-14.7,-14.2,-13.8,-13.4,-13.0,-12.6,-12.3,-11.9,-11.6,-11.3,-10.9,-10.7,-10.4,-10.1,-9.8,-9.6,-9.3,-9.1,-8.9,-8.7,-8.4,-8.2,-8.1,-7.9,-7.7,-7.5,-7.3,-7.2,-7.0,-6.9,-6.7,-6.6,-6.4,-6.3,-6.2,-6.0,-5.9,-5.8,-5.7,-5.6,-5.4,-5.3,-5.2,-5.1,-5.0,-4.9,-4.8,-4.7,-4.6,-4.5,-4.4,-4.3,-4.2,-4.1,-4.1,-4.0,-3.9,-3.8,-3.7,-3.6,-3.5,-3.4,-3.4,-3.3,-3.2,-3.1,-3.0,-2.9,-2.8,-2.7,-2.6,-2.5,-2.4,-2.2,-2.1,-1.9,-1.6,1.7,4.7,7.1,9.1,11.0,12.8,14.4,16.0,17.5,19.0,20.4,21.8,23.2,24.5,25.8,27.1,28.3,29.6,30.8,31.9,33.1,34.3,35.4,36.5,37.6,38.7,39.8,40.8,41.9,42.9,43.9,44.9,45.9,46.9,47.9,48.9,49.8,50.8,51.7,52.7,53.6,54.5,55.4,56.3,57.2,58.1,58.9,59.8,60.7,61.5,62.4,63.2,64.0,64.8,65.7,66.5,67.3,68.1,68.8,69.6,70.4,71.2,71.9,72.7,73.4,74.2,74.9]},BOX={"chicken":[4.91,88.06,20.45,45.97],"thigh":[5.46,88.61,24.03,42.54],"steak":[5.46,89.72,25.37,41.19],"burger":[7.41,83.8,21.94,43.73],"lamb":[6.85,87.13,25.97,40.0],"salmon":[6.11,87.87,29.55,36.42],"cod":[5.65,87.87,25.22,41.34],"tuna":[6.02,88.33,22.99,43.28],"turkey":[4.44,89.44,22.24,43.88],"duck":[6.85,86.67,23.28,42.99]};
+const $=i=>document.getElementById(i),Fh=c=>Math.round(c)+'°C / '+Math.round(c*1.8+32)+'°F';
+$('chef').src=IM['chef.webp'];$('stage').style.backgroundImage='url('+IM['pan.webp']+')';
+const A=[['chicken','CHICKEN','SAFE',74],['turkey','TURKEY','SAFE',74],['thigh','CHICKEN THIGH','SAFE',74],['burger','BURGER','SAFE',71],['salmon','SALMON','SAFE',63],['cod','COD','SAFE',63],['duck','DUCK','SAFE',74]],B=[['steak','STEAK','RARE',52],['steak','STEAK','MEDIUM RARE',57],['steak','STEAK','MEDIUM',63],['lamb','LAMB','MEDIUM',63]];
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const RK=[[460,'HEAD CHEF'],[400,'Sous chef'],[300,'Line cook'],[180,'Dishwasher with dreams'],[0,'Please order pizza']];
+let best=0;try{best=+localStorage.getItem('bocco-stop')||0}catch(e){}
+let G={n:0,p:0,q:[],log:[]},C=null,st='menu',im,raf=0,lf=0;
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const load=(f,ice)=>{const b=BOX[f];Object.assign($('food').style,{left:b[0]+'%',width:b[1]+'%',top:b[2]+'%',height:b[3]+'%'});
+ $('hop').innerHTML=['done','mid',ice?'ice':'raw'].map(n=>`<img alt="" src="${IM[f+'-'+n+'.webp']}">`).join('');im=$('hop').children;$('stage').classList.remove('off')};
+const head=()=>{$('pts').textContent=G.p;$('best').textContent=best?'best '+best:'';};
+const paint=(p,c)=>{const ic=C.z<0?Math.min(1,Math.max(0,(c+3)/6)):1;im[2].style.opacity=1-(C.z<0?ic:Math.min(1,p/.5));im[1].style.opacity=1-Math.min(1,Math.max(0,(p-.55)/.42))};
+const temp=s=>{const r=C.r,x=Math.min(r.length-1.001,s/15),i=Math.floor(x);let v=r[i]+(r[i+1]-r[i])*(x-i);if(x>=r.length-1.01)v=r.at(-1)+(s/15-r.length+1)*(r.at(-1)-r.at(-4))/3;return v};
+function next(){
+ const[f,n,w,t]=G.q[G.n],z=G.n>=3&&f!='steak'?-18:5;C={f,n,w,t,z,r:TR['2.54,'+z]};
+ C.T=15*C.r.findIndex(v=>v>=t);C.x=C.T/([6,5.4,4.8,5.6,4.6][G.n]);load(f,z<0);paint(0,z);
+ $('ask').innerHTML=`${z<0?'FROZEN ':''}${n}<span>Stop at ${w}: ${Fh(t)}</span>`;$('say').textContent=`Round ${G.n+1} of 5`;$('go').textContent='COOK';$('go').className='big';st='ready';head()}
+function run(){st='run';C.at=performance.now();lf=0;$('go').textContent='STOP!';$('go').className='big stop';loop()}
+function loop(){if(st!='run')return;const s=(performance.now()-C.at)/1000*C.x,c=temp(s);paint(s/C.T,c);
+ const w=(performance.now()-C.at)/1000;$('say').innerHTML=`<div class="big">${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}</div>${w<2.2?Fh(c)+' in the middle':'Middle: ? ? ?'}`;
+ const k=Math.floor(w/.9);if(k>lf&&!still){lf=k;$('hop').animate([{transform:'none'},{transform:'translateY(-75%) rotate(90deg) scale(.8)',offset:.5,easing:'step-end'},{transform:'translateY(-75%) rotate(-90deg) scale(.8)',offset:.501},{transform:'none'}],{duration:420,easing:'ease-in-out'})}
+ if(s>C.T*1.45)return stop();raf=requestAnimationFrame(loop)}
+function stop(){st='res';cancelAnimationFrame(raf);const s=Math.min(C.T*1.45,(performance.now()-C.at)/1000*C.x),c=temp(s),d=c-C.t,a=Math.abs(d);
+ const p=Math.max(0,Math.round(100-(d<0?7:5)*Math.max(0,a-.5)));G.p+=p;G.log.push(p);$('stage').classList.add('off');if(d<-.5&&C.w=='SAFE')paint(Math.min(s/C.T,.9),c);
+ const m=a<=1?'PERFECT!':d<0?(C.w=='SAFE'?(a<4?'So close, but NOT safe':'Still raw inside!'):(a<4?'A little early':'Too early!')):(a<5?'A little late':a<12?'Getting dry':'That is a shoe now');
+ $('say').innerHTML=`<div class="big ${p>=70?'good':'bad'}">+${p}</div>${m}<br>You stopped at ${Fh(c)}`;head();
+ if(++G.n<5){$('go').textContent='NEXT'}else{$('go').textContent='RESULT'}$('go').className='big';$('go').disabled=true;setTimeout(()=>$('go').disabled=false,450)}
+function end(){st='end';const nb=G.p>best;if(nb){best=G.p;try{localStorage.setItem('bocco-stop',best)}catch(e){}}
+ const r=RK.find(x=>G.p>=x[0])[1];$('ask').innerHTML=`${G.p} of 500<span>${r}</span>`;$('say').textContent=nb?'Your new best! Can a friend beat it?':'Your best is '+best+'. One more?';$('go').textContent='PLAY AGAIN';$('copy').hidden=false;$('copy').textContent='Copy my score for a friend';head()}
+const menu=()=>{C={f:'steak',z:5};load('steak');im[2].style.opacity=0;im[1].style.opacity=0;$('ask').innerHTML='Can you feel the heat?<span>Tap STOP at the right moment</span>';$('say').textContent='5 rounds. The thermometer disappears, you guess.';$('go').textContent='PLAY';head()};
+const fresh=()=>{const a=mix(A),b=mix(B);G={n:0,p:0,q:[b[0],a[0],b.find(x=>x[2]!=b[0][2]||x[0]!=b[0][0]),a[1],a[2]],log:[]};$('copy').hidden=true;next()};
+const act=()=>{if($('go').disabled)return;st=='menu'||st=='end'?fresh():st=='ready'?run():st=='run'?stop():G.n<5?next():end()};
+$('go').onpointerdown=e=>{e.preventDefault();act()};$('go').onclick=e=>{if(!e.detail)act()};
+$('copy').onclick=async()=>{const t=`I got ${G.p} of 500 in Chef Bocco's Say Stop game (${G.log.join(' + ')}). Beat me: @chef_bocco`;try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied. Paste it to a friend!'}catch(e){$('copy').textContent=t}};
+const h=window.claude?.hot;h?.snapshot(()=>({s:st=='end'?1:0,G}));const boot=d=>{menu();if(d?.s){G=d.G;end()}};h?.ready?h.ready(boot):boot(h?.data);
+}</script></body></html>

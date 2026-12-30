@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Chef Bocco: pan timer and game</title><meta name="description" content="How long does your food need on the pan? Free timer with a beep at every flip, and a one-tap cooking game."><link rel="icon" href="chef.webp">
+<meta name="claude:search" content="A free cooking calculator, pan timer and one-tap cooking game. Pick a food, its thickness and fridge or freezer, and get the minutes on the pan, with a beep at every flip and a picture that cooks as the clock runs. Dark kitchen look with a pan over a blue flame. Also: steak timer, chicken cooking time calculator, frozen food timer, meat temperature guide.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Barlow:wght@500;600;700&display=swap">
+<style>
+:root{--bg:#2b1d15;--deep:#1b120d;--ink:#fff4e6;--soft:#d9c3ae;--line:#5a4233;--hot:#ff9628;--ok:#8be08a;--ice:#a8dcff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:dark;background:var(--bg);color:var(--ink);font:500 17px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Archivo Black",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input{font:inherit;color:inherit}button{cursor:pointer;min-height:44px}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.wrap{max-width:1080px;margin:auto;padding-inline:max(16px,3vw)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--deep)}header .wrap{display:flex;align-items:center;gap:12px;padding-block:10px}
+header img{height:52px;width:auto}h1{font-size:clamp(22px,5vw,32px)}header p{margin:2px 0 0;color:var(--soft);font-size:15px;line-height:1.25}
+main{display:grid;grid-template-columns:minmax(0,1fr)}
+.stage{position:relative;aspect-ratio:1080/670;background:#1b120d url(pan.webp) center/100% 100%;overflow:hidden;max-width:1080px;width:100%;margin:auto}
+.food{position:absolute;transform-origin:50% 100%}.food>div{position:absolute;inset:0;transform-origin:50% 100%}
+.food img{position:absolute;inset:0;width:100%;height:100%;transition:opacity .25s}
+.read{position:absolute;inset:3% 0 auto;text-align:center;text-shadow:0 2px 10px #000,0 0 3px #000;pointer-events:none}
+.read .big{font-size:clamp(44px,12vw,104px);font-variant-numeric:tabular-nums}
+.stage.off .flame{opacity:1}.flame{position:absolute;inset:78% 0 0;background:var(--deep);opacity:0;transition:opacity .5s}
+#say{text-align:center;font-weight:700;font-size:clamp(17px,3vw,24px);line-height:1.3;background:var(--deep);padding:10px 16px;min-height:2.9em;display:grid;place-content:center}
+@media(min-width:900px){.stage{max-width:760px}}
+</style>
+<header><div class="wrap"><img src="chef.webp" alt=""><div><h1>Chef Bocco</h1><p>How long does YOUR food need?</p></div></div>
+<nav class="wrap" id="tabs"><button data-v="timer" aria-pressed="true">Pan timer</button><button data-v="game" aria-pressed="false">Play Say Stop</button></nav></header>
+<style>#tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-bottom:10px}#tabs button{border:2px solid transparent;border-radius:12px;background:var(--bg);font-weight:700}
+#game{display:block;width:100%;height:max(700px,calc(100vh - 130px));border:0;background:var(--bg)}[hidden]{display:none!important}</style>
+<iframe id="game" title="Say Stop, the cooking game" hidden></iframe>
+<main>
+<div class="stage" id="stage"><div class="flame"></div><div class="food" id="food"><div id="hop"></div></div>
+<div class="read"><div class="big" id="clock" role="timer"></div></div></div><div id="say" aria-live="polite"></div>
+<style>
+.act{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;padding-block:14px}
+.act button{border:0;border-radius:14px;font-weight:700;font-size:18px;min-height:56px;padding:6px 10px}
+#go{background:var(--hot);color:#231405}#demo{background:var(--line)}
+.set{display:grid;gap:22px;padding-block:8px 28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){.set{grid-template-columns:repeat(2,minmax(0,1fr))}.set .full{grid-column:1/-1}}
+fieldset{border:0;margin:0;padding:0}legend,.lb{font-weight:700;font-size:18px;padding:0;margin-bottom:8px;display:flex;justify-content:space-between;width:100%;gap:10px}
+.lb b{color:var(--hot)}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.pick button{background:var(--deep);border:2px solid transparent;border-radius:14px;padding:8px 4px 7px;font-weight:600;font-size:15px;line-height:1.15}
+@media(max-width:480px){.pick{grid-template-columns:repeat(2,minmax(0,1fr))}.pick button{display:flex;align-items:center;gap:8px;text-align:left;padding:6px 8px}.pick button img{width:84px;margin:0;flex:none}}
+@media(min-width:760px){.pick{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.pick img{display:block;width:78%;height:36px;object-fit:contain;margin:0 auto 5px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{flex:1 1 92px;background:var(--deep);border:2px solid transparent;border-radius:12px;padding:6px 8px;font-weight:600;line-height:1.15}
+.seg small{display:block;color:var(--soft);font-size:14px;font-weight:500}
+[aria-pressed=true]{border-color:var(--hot)!important;background:#4a2c12!important}
+input[type=range]{width:100%;accent-color:var(--hot);height:44px;margin:0}
+#tip{background:var(--deep);border-radius:14px;padding:12px 14px;margin:0}#tip:empty{display:none}
+</style>
+<div class="wrap"><div class="act"><button id="go"></button><button id="demo">Watch it in 12 sec</button></div>
+<div class="set">
+<fieldset class="full"><legend>What are you cooking?</legend><div class="pick" id="foods"></div></fieldset>
+<div><label class="lb" for="thick"><span>Thickness</span><b id="tv"></b></label><input type="range" id="thick" min="0.5" max="1.5" step="0.125"></div>
+<fieldset><legend>Where was it?</legend><div class="seg" id="from"><button data-v="5">Fridge<small>4 to 5°C / 40°F</small></button><button data-v="-18">Freezer<small>straight to the pan</small></button></div></fieldset>
+<fieldset class="full" id="lvbox"><legend>Your level</legend><div class="seg" id="lv"></div></fieldset>
+<p class="full" id="tip"></p></div></div>
+<style>
+.how{background:var(--hot);color:#231405}.how .wrap,.rec .wrap,footer .wrap{padding-block:clamp(26px,5vw,48px)}
+h2{font-size:clamp(26px,6vw,40px);margin-bottom:12px}
+.how ol{margin:0;padding-left:1.3em;max-width:66ch;font-weight:600}.how li{margin-bottom:7px}
+.rec .wrap{display:grid;gap:18px 40px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}.rec h2,.rec .sub{grid-column:1/-1;margin:0}
+.rec ul,.rec ol{margin:0;padding-left:1.2em}.rec li{margin-bottom:6px}.sub{color:var(--soft)}
+footer{background:var(--deep);color:var(--soft)}footer p{max-width:70ch;margin:0 0 12px;font-size:16px}footer a{color:var(--hot);font-weight:700;display:inline-block;padding:10px 18px 10px 0}
+</style>
+<section class="how"><div class="wrap"><h2>Do it like the timer</h2><ol><li>Pat the food dry and heat the pan first. Medium-high, about 200°C / 390°F.</li><li>Lay it in, press start, and flip every time you hear the beep.</li><li>When the clock ends, put a thermometer in the thickest part. Below the number? Give it one more minute and check again.</li><li>Let it rest 3 to 5 minutes before you cut.</li></ol></div></section>
+<section class="rec"><div class="wrap"><h2 id="rn"></h2><p class="sub">For 2 people</p><ul id="ri"></ul><ol id="rs"></ol></div></section>
+<footer><div class="wrap"><p>Times come from our heat simulation of a flat piece on a 200°C pan, flipped every minute. Your pan, stove and food are different, so the clock is a guide and the thermometer decides. Safe temperatures are from USDA. Food pictures are made with AI.</p><p>USDA: poultry 165°F / 74°C, ground meat 160°F / 71°C, whole cuts of beef and lamb 145°F / 63°C plus a 3 minute rest, fish 145°F / 63°C.</p><a href="https://www.instagram.com/chef_bocco/">Instagram @chef_bocco</a><a href="https://www.youtube.com/@ChefBocco">YouTube @ChefBocco</a></div></footer>
+</main>
+<script>{
+const TR={"1.27,5":[5.0,5.0,5.2,5.6,6.2,10.1,17.2,24.6,31.0,36.0,40.8,45.8,49.8,52.9,57.5,62.7,66.9,69.9,73.7,77.8],"1.9,5":[5.0,5.0,5.0,5.0,5.2,5.4,6.5,8.4,11.2,14.2,17.3,20.3,23.1,25.8,28.5,31.2,34.1,37.2,40.1,42.9,45.6,48.2,50.7,53.1,55.7,58.3,60.7,63.0,65.4,67.6,69.8,71.8,74.0,76.1],"2.54,5":[5.0,5.0,5.0,5.0,5.0,5.0,5.1,5.4,5.9,6.8,8.0,9.3,10.8,12.3,13.8,15.4,17.0,18.8,20.6,22.5,24.4,26.3,28.1,30.0,31.8,33.6,35.5,37.3,39.2,41.0,42.8,44.5,46.3,48.0,49.7,51.4,53.1,54.8,56.4,58.0,59.6,61.1,62.7,64.2,65.8,67.2,68.7,70.1,71.5,72.9,74.3,75.7],"3.18,5":[5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.1,5.3,5.5,5.9,6.4,7.0,7.7,8.5,9.3,10.2,11.1,12.2,13.2,14.4,15.5,16.7,17.9,19.1,20.4,21.6,22.9,24.2,25.5,26.8,28.1,29.5,30.8,32.1,33.4,34.7,36.0,37.3,38.6,39.9,41.1,42.4,43.7,44.9,46.2,47.4,48.6,49.8,51.0,52.2,53.4,54.6,55.8,56.9,58.1,59.2,60.3,61.4,62.5,63.6,64.7,65.7,66.8,67.8,68.9,69.9,70.9,71.9,72.9,73.9,74.9],"3.81,5":[5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.0,5.1,5.2,5.3,5.5,5.7,6.0,6.3,6.7,7.2,7.6,8.2,8.8,9.4,10.0,10.7,11.5,12.2,13.0,13.8,14.6,15.5,16.3,17.2,18.1,19.0,20.0,20.9,21.9,22.8,23.8,24.7,25.7,26.7,27.7,28.6,29.6,30.6,31.6,32.6,33.5,34.5,35.5,36.5,37.4,38.4,39.4,40.3,41.3,42.2,43.2,44.1,45.1,46.0,46.9,47.9,48.8,49.7,50.6,51.5,52.4,53.3,54.2,55.0,55.9,56.8,57.6,58.5,59.3,60.2,61.0,61.8,62.7,63.5,64.3,65.1,65.9,66.7,67.5,68.3,69.0,69.8,70.6,71.3,72.1,72.8,73.6,74.3,75.1],"1.27,-18":[-18.0,-17.7,-16.8,-15.7,-14.6,-11.2,-8.9,-7.4,-6.3,-5.5,-4.9,-4.4,-3.9,-3.5,-3.1,-2.7,-2.1,7.3,15.4,22.5,28.2,32.6,38.0,43.8,48.7,52.4,56.8,61.7,65.6,68.4,72.3,76.7],"1.9,-18":[-18.0,-18.0,-17.7,-17.2,-16.7,-15.3,-13.6,-12.1,-10.8,-9.7,-8.9,-8.2,-7.6,-7.0,-6.6,-6.2,-5.8,-5.5,-5.1,-4.8,-4.5,-4.3,-4.0,-3.8,-3.5,-3.3,-3.0,-2.8,-2.5,-2.1,1.5,8.6,13.6,18.0,22.1,25.7,29.2,32.6,35.7,38.6,41.6,44.6,47.4,50.0,52.7,55.3,57.7,60.1,62.5,64.9,67.2,69.3,71.5,73.7,75.7],"2.54,-18":[-18.0,-18.0,-17.9,-17.8,-17.5,-17.1,-16.2,-15.2,-14.2,-13.3,-12.4,-11.6,-11.0,-10.4,-9.8,-9.3,-8.9,-8.4,-8.1,-7.7,-7.4,-7.0,-6.7,-6.5,-6.2,-6.0,-5.7,-5.5,-5.3,-5.1,-4.9,-4.7,-4.5,-4.4,-4.2,-4.0,-3.9,-3.7,-3.5,-3.4,-3.2,-3.0,-2.9,-2.7,-2.5,-2.2,-2.0,1.0,6.4,10.2,13.5,16.5,19.2,21.9,24.3,26.7,29.0,31.2,33.4,35.5,37.6,39.6,41.5,43.4,45.3,47.1,48.9,50.7,52.5,54.2,55.9,57.5,59.1,60.7,62.3,63.9,65.4,66.9,68.4,69.8,71.2,72.6,74.0,75.4],"3.18,-18":[-18.0,-18.0,-18.0,-17.9,-17.8,-17.7,-17.4,-16.9,-16.3,-15.6,-15.0,-14.3,-13.7,-13.1,-12.6,-12.1,-11.6,-11.2,-10.8,-10.4,-10.0,-9.7,-9.3,-9.0,-8.7,-8.4,-8.1,-7.9,-7.7,-7.4,-7.2,-7.0,-6.8,-6.6,-6.4,-6.2,-6.0,-5.9,-5.7,-5.6,-5.4,-5.3,-5.1,-5.0,-4.8,-4.7,-4.6,-4.5,-4.3,-4.2,-4.1,-4.0,-3.9,-3.7,-3.6,-3.5,-3.4,-3.3,-3.2,-3.0,-2.9,-2.8,-2.6,-2.5,-2.3,-2.2,-2.0,-1.6,3.6,6.9,9.6,12.1,14.3,16.4,18.4,20.3,22.1,23.9,25.6,27.3,29.0,30.6,32.1,33.7,35.2,36.6,38.1,39.5,40.9,42.3,43.7,45.0,46.3,47.6,48.9,50.2,51.5,52.7,53.9,55.1,56.3,57.5,58.7,59.8,60.9,62.1,63.2,64.3,65.3,66.4,67.5,68.5,69.6,70.6,71.6,72.6,73.6,74.6],"3.81,-18":[-18.0,-18.0,-18.0,-18.0,-18.0,-17.9,-17.8,-17.6,-17.3,-16.9,-16.5,-16.0,-15.6,-15.1,-14.7,-14.2,-13.8,-13.4,-13.0,-12.6,-12.3,-11.9,-11.6,-11.3,-10.9,-10.7,-10.4,-10.1,-9.8,-9.6,-9.3,-9.1,-8.9,-8.7,-8.4,-8.2,-8.1,-7.9,-7.7,-7.5,-7.3,-7.2,-7.0,-6.9,-6.7,-6.6,-6.4,-6.3,-6.2,-6.0,-5.9,-5.8,-5.7,-5.6,-5.4,-5.3,-5.2,-5.1,-5.0,-4.9,-4.8,-4.7,-4.6,-4.5,-4.4,-4.3,-4.2,-4.1,-4.1,-4.0,-3.9,-3.8,-3.7,-3.6,-3.5,-3.4,-3.4,-3.3,-3.2,-3.1,-3.0,-2.9,-2.8,-2.7,-2.6,-2.5,-2.4,-2.2,-2.1,-1.9,-1.6,1.7,4.7,7.1,9.1,11.0,12.8,14.4,16.0,17.5,19.0,20.4,21.8,23.2,24.5,25.8,27.1,28.3,29.6,30.8,31.9,33.1,34.3,35.4,36.5,37.6,38.7,39.8,40.8,41.9,42.9,43.9,44.9,45.9,46.9,47.9,48.9,49.8,50.8,51.7,52.7,53.6,54.5,55.4,56.3,57.2,58.1,58.9,59.8,60.7,61.5,62.4,63.2,64.0,64.8,65.7,66.5,67.3,68.1,68.8,69.6,70.4,71.2,71.9,72.7,73.4,74.2,74.9]},BOX={"chicken":[4.91,88.06,20.45,45.97],"thigh":[5.46,88.61,24.03,42.54],"steak":[5.46,89.72,25.37,41.19],"burger":[7.41,83.8,21.94,43.73],"lamb":[6.85,87.13,25.97,40.0],"salmon":[6.11,87.87,29.55,36.42],"cod":[5.65,87.87,25.22,41.34],"tuna":[6.02,88.33,22.99,43.28],"turkey":[4.44,89.44,22.24,43.88],"duck":[6.85,86.67,23.28,42.99]},LS=[1.27,1.9,2.54,3.18,3.81];
+const F={chicken:['Chicken breast',74],steak:['Steak',0],burger:['Burger',71],thigh:['Chicken thigh',74],salmon:['Salmon',63],lamb:['Lamb steak',0],cod:['Cod',63],tuna:['Tuna',63],turkey:['Turkey breast',74],duck:['Duck breast',74]};
+const LV={steak:[['Rare',52],['Medium rare',57],['Medium',63],['Medium well',68],['Well done',71]],lamb:[['Medium rare',57],['Medium',63],['Well done',71]]};
+const R={
+chicken:['Lemon paprika chicken',['2 chicken breasts','1 tbsp olive oil','1 tsp paprika, 1/2 tsp garlic powder','Salt, pepper, 1/2 lemon'],['Rub the chicken with oil and spices.','Cook with the timer.','Squeeze the lemon over it while it rests.','Slice across the grain.']],
+steak:['Garlic butter steak',['2 steaks','1 tbsp oil, salt, pepper','2 tbsp butter','2 garlic cloves, 1 sprig of thyme'],['Salt the steaks and oil them lightly.','Cook with the timer.','In the last minute add butter, garlic and thyme, and spoon it over.','Rest 5 minutes, then slice.']],
+burger:['House burger',['300 g / 10 oz ground beef','Salt and pepper, on the outside only','2 slices of cheddar, 2 buns','3 tbsp mayo, 1 tbsp ketchup, 1 chopped pickle'],['Shape 2 flat patties, press a small dent in the middle.','Cook with the timer.','Cheese goes on for the last minute.','Mix the sauce, toast the buns, build it.']],
+thigh:['Honey soy thighs',['4 boneless thighs','2 tbsp soy sauce, 1 tbsp honey','1 garlic clove, grated','Rice for two'],['Dry the thighs and salt them lightly.','Cook with the timer.','Turn off the heat, add soy, honey and garlic, and stir until sticky.','Serve on rice with the pan sauce.']],
+salmon:['Lemon dill salmon',['2 salmon fillets','1 tbsp oil, salt','4 tbsp yogurt, 1 tbsp dill','1 lemon'],['Dry the fish very well, then oil and salt it.','Cook with the timer and use a thin spatula.','Stir yogurt, dill and lemon juice.','Spoon the cold sauce on the hot fish.']],
+lamb:['Rosemary lamb',['2 boneless lamb steaks','1 tbsp olive oil, salt, pepper','1 tsp chopped rosemary, 1 garlic clove','4 tbsp yogurt, mint'],['Rub with oil, rosemary and garlic.','Cook with the timer.','Rest at least 3 minutes.','Serve with yogurt and mint.']],
+cod:['Butter cod with peas',['2 cod fillets','1 tbsp oil, 1 tbsp butter','2 cups peas','Salt, lemon'],['Dry the cod and salt it 10 minutes ahead.','Cook with the timer and flip gently, it breaks easily.','Add butter for the last minute.','Warm the peas in the same pan while the fish rests.']],
+tuna:['Sesame tuna',['2 tuna steaks','1 tbsp oil','2 tbsp sesame seeds','2 tbsp soy sauce, 1 tsp ginger'],['Oil the tuna and press on the sesame seeds.','Cook with the timer.','Mix soy sauce and ginger.','Slice thin and pour the sauce over.']],
+turkey:['Turkey with mustard sauce',['2 turkey breast steaks','1 tbsp oil, salt, pepper','1 tbsp mustard, 4 tbsp cream','Green beans'],['Oil and season the turkey.','Cook with the timer, then take it out to rest.','Stir mustard and cream in the warm pan for 1 minute.','Serve with the beans.']],
+duck:['Orange duck',['2 duck breasts','Salt, pepper','1 orange','1 tsp honey'],['Score the skin and salt it.','Cook with the timer and pour off the fat as it melts.','Take the duck out, simmer orange juice and honey for 2 minutes.','Slice and pour the sauce over.']]};
+const $=i=>document.getElementById(i),fm=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},Fh=c=>Math.round(c*1.8+32)+'°F / '+c+'°C';
+let S={f:'chicken',t:1,z:5,lv:{steak:57,lamb:63},run:null};
+try{const o=JSON.parse(localStorage.getItem('bocco-timer'));if(o&&F[o.f])S={...S,...o}}catch(e){}
+const snap=window.claude?.hot;snap?.snapshot(()=>S);
+const save=()=>{try{localStorage.setItem('bocco-timer',JSON.stringify(S))}catch(e){}};
+const aim=()=>F[S.f][1]||S.lv[S.f];
+const hit=(a,g)=>{let i=a.findIndex(v=>v>=g);if(i<1)i=a.length-1;return 15*(i-1+Math.min(1,(g-a[i-1])/(a[i]-a[i-1])))};
+const pair=()=>{const c=S.t*2.54;let i=0;while(i<3&&c>LS[i+1])i++;return[LS[i],LS[i+1],Math.min(1,Math.max(0,(c-LS[i])/(LS[i+1]-LS[i])))]};
+const total=()=>{const[a,b,w]=pair(),k=L=>Math.sqrt(hit(TR[L+','+S.z],aim()));return Math.round((k(a)*(1-w)+k(b)*w)**2/5)*5};
+const inside=p=>{const[a,b,w]=pair(),k=L=>{const r=TR[L+','+S.z],x=p*hit(r,aim())/15,i=Math.min(r.length-2,Math.floor(x));return r[i]+(r[i+1]-r[i])*(x-i)};return k(a)*(1-w)+k(b)*w};
+$('foods').innerHTML=Object.keys(F).map(k=>`<button data-v="${k}"><img src="${k}-done.webp" alt="">${F[k][0]}</button>`).join('');
+let im={};
+function draw(){
+ const f=S.f,b=BOX[f],T=total(),c=S.t*2.54;
+ Object.assign($('food').style,{left:b[0]+'%',width:b[1]+'%',top:b[2]+'%',height:b[3]+'%',transform:`scaleY(${(.55+.45*S.t).toFixed(3)})`});
+ const fin=LV[f]&&S.lv[f]>=68?'well':'done',L=S.z<0?['done','mid','ice']:['done','mid','raw'];
+ $('hop').innerHTML=L.map(n=>`<img alt="" data-n="${n}" src="${f}-${n=='done'?fin:n}.webp">`).join('');
+ im=Object.fromEntries([...$('hop').children].map(e=>[e.dataset.n,e]));
+ for(const e of $('foods').children)e.setAttribute('aria-pressed',e.dataset.v==f);
+ for(const e of $('from').children)e.setAttribute('aria-pressed',+e.dataset.v==S.z);
+ $('thick').value=S.t;const q=Math.round(S.t*8),g=['','1/8','1/4','3/8','1/2','5/8','3/4','7/8'][q%8];
+ $('tv').textContent=[q>=8?1:'',g].filter(Boolean).join(' ')+' inch / '+c.toFixed(1)+' cm';
+ $('lvbox').hidden=!LV[f];
+ $('lv').innerHTML=(LV[f]||[]).map(([n,t])=>`<button data-v="${t}" aria-pressed="${t==S.lv[f]}">${n}<small>${Fh(t)}</small></button>`).join('');
+ const tip=[];
+ if(S.z<0&&S.t>1)tip.push('Thick and frozen: thaw it in the fridge first if you can. The outside gets very dark before the middle is ready.');
+ else if(S.z<0)tip.push('From the freezer it takes longer, that is normal. Salt it after the first flips, when the ice is gone.');
+ if(T>840)tip.push('Long cook: if the outside gets too dark, lower the heat and add a few minutes, or finish in the oven at 175°C / 350°F.');
+ if(aim()<63)tip.push('This is below the USDA safe number for whole cuts, 145°F / 63°C plus a 3 minute rest. Many people like it this way, it is your choice.');
+ if(f=='burger')tip.push('Ground meat should not stay pink: 160°F / 71°C.');
+ $('tip').textContent=tip.join(' ');
+ const r=R[f];$('rn').textContent=r[0];$('ri').innerHTML=r[1].map(x=>`<li>${x}</li>`).join('');$('rs').innerHTML=r[2].map(x=>`<li>${x}</li>`).join('');
+ tick()}
+let ctx,lastFlip=0;
+const beep=(n,h)=>{try{for(let i=0;i<n;i++){const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+i*.22;o.frequency.value=h;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.19);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+.2)}}catch(e){}try{navigator.vibrate?.(n>2?[300,120,300,120,300]:200)}catch(e){}};
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const flip=()=>{if(!still)$('hop').animate([{transform:'none'},{transform:'translateY(-75%) rotate(90deg) scale(.8)',offset:.5,easing:'step-end'},{transform:'translateY(-75%) rotate(-90deg) scale(.8)',offset:.501},{transform:'none'}],{duration:S.run?.x>1?380:650,easing:'ease-in-out'})};
+function tick(){
+ const T=total(),r=S.run;let e=0;
+ if(r)e=Math.min(T,(Date.now()-r.at)/1000*r.x);
+ const p=e/T,c=inside(p),over=r&&e>=T,ice=S.z<0?Math.min(1,Math.max(0,(c+3)/6)):1,q=Math.min(1,p/(S.z<0?.75:.5)),m=Math.min(1,Math.max(0,(p-.55)/.42));
+ im.raw&&(im.raw.style.opacity=1-q);im.ice&&(im.ice.style.opacity=1-Math.max(ice,q*.5));im.mid&&(im.mid.style.opacity=1-m);
+ $('stage').classList.toggle('off',!!over);
+ $('clock').textContent=fm(r?(r.x>1?e:T-e):T);
+ const n=T%60<20?Math.floor(T/60)-1:Math.floor(T/60),k=Math.min(n,Math.floor(e/60));
+ if(r&&!over&&k>lastFlip){lastFlip=k;flip();if(r.x==1)beep(2,880)}
+ const nx=Math.min(n,k+1)*60-e;
+ $('say').textContent=!r?`Flip every minute, ${n} flips. Ready at ${Fh(aim())}`:over?(r.x>1?`Ready at ${fm(T)}. Now do it for real!`:`Check it: ${Fh(aim())} in the middle?`):e%60<4&&k?'FLIP!':(nx>0&&r.x==1?`Next flip in ${Math.ceil(nx)} sec. `:'')+`Middle about ${Math.round(c)}°C / ${Math.round(c*1.8+32)}°F`;
+ $('go').textContent=!r?'Start the timer':over?'Done, start again':'Stop';
+ if(over&&!r.end){r.end=1;save();if(r.x==1)beep(5,1180)}
+ if(r&&!over)setTimeout(()=>requestAnimationFrame(()=>S.run===r&&tick()),r.x>1?40:200)}
+const start=x=>{try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();ctx.resume()}catch(e){}lastFlip=0;S.run={at:Date.now(),x};if(x==1){beep(1,660);try{navigator.wakeLock?.request('screen').catch(()=>{})}catch(e){}}save();tick()};
+$('go').onclick=()=>{if(S.run){S.run=null;save();draw()}else start(1)};
+$('demo').onclick=()=>{S.run=null;start(total()/12);$('stage').scrollIntoView({block:'nearest'})};
+const set=o=>{Object.assign(S,o);S.run=null;save();draw()};
+$('foods').onclick=e=>{const b=e.target.closest('button');if(b)set({f:b.dataset.v,t:b.dataset.v=='burger'?.75:S.t})};
+$('from').onclick=e=>{const b=e.target.closest('button');if(b)set({z:+b.dataset.v})};
+$('lv').onclick=e=>{const b=e.target.closest('button');if(b)set({lv:{...S.lv,[S.f]:+b.dataset.v}})};
+$('thick').oninput=e=>set({t:+e.target.value});
+const boot=d=>{if(d&&F[d.f])S={...S,...d};if(S.run){if(S.run.x>1)S.run=null;else lastFlip=Math.floor((Date.now()-S.run.at)/60000)}draw()};
+snap?.ready?snap.ready(boot):boot(snap?.data);
+
+const view=()=>{const g=location.hash=='#game';$('game').hidden=!g;document.querySelector('main').hidden=g;if(g&&!$('game').src)$('game').src='game.html';for(const b of $('tabs').children)b.setAttribute('aria-pressed',(b.dataset.v=='game')==g)};
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){location.hash=b.dataset.v;view()}};addEventListener('hashchange',view);view();
+}</script></body></html>
+
